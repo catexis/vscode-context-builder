@@ -16,10 +16,15 @@ tasks:
       - task --list-all
     silent: true
 
-  tree:
+  tree:json:
     desc: 'Generate files tree in JSON format'
     cmds:
       - tree -n -J -L 6 --dirsfirst -I 'node_modules|var' > ./var/files_tree.json
+
+  tree:
+    desc: 'Generate files tree in yaml format'
+    cmds:
+      - tree -n -J -L 6 --dirsfirst -I 'node_modules|var' | yq -y '.' > ./var/files_tree.yaml
 
   fmt:
     desc: 'Format code with Prettier'
