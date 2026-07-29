@@ -63,6 +63,11 @@
         "category": "Context Builder"
       },
       {
+        "command": "context-builder.openOutputFile",
+        "title": "Open Context File",
+        "category": "Context Builder"
+      },
+      {
         "command": "context-builder.showMenu",
         "title": "Show Menu",
         "category": "Context Builder"

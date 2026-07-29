@@ -100,6 +100,49 @@ export function registerCommands(
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('context-builder.openOutputFile', async () => {
+      const profile = watcher.currentProfile || configManager.getActiveProfile();
+
+      if (!profile) {
+        Notify.error('No active profile found.');
+        return;
+      }
+
+      const absolutePath = path.resolve(workspaceRoot, profile.outputFile);
+      const uri = vscode.Uri.file(absolutePath);
+
+      try {
+        await vscode.workspace.fs.stat(uri);
+      } catch {
+        const answer = await vscode.window.showWarningMessage(
+          `Context file not found: ${profile.outputFile}. Build it now?`,
+          'Build',
+          'Cancel',
+        );
+        if (answer !== 'Build') return;
+
+        await vscode.commands.executeCommand('context-builder.buildOnce');
+
+        try {
+          await vscode.workspace.fs.stat(uri);
+        } catch {
+          Notify.error(`Context file still not available: ${profile.outputFile}`);
+          return;
+        }
+      }
+
+      try {
+        const doc = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(doc, { preview: false });
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        Notify.error(`Failed to open context file: ${msg}`);
+        Logger.error('Open Output File failed', error);
+      }
+    }),
+  );
+
+  context.subscriptions.push(
     vscode.commands.registerCommand('context-builder.createProfile', async () => {
       try {
         await configManager.load();
@@ -234,6 +277,7 @@ export function registerCommands(
         items.push(
           { label: '$(play) Start Watching', description: 'Enable auto-build on file changes' },
           { label: '$(tools) Build Once', description: 'One-off build without watching' },
+          { label: '$(go-to-file) Open Context File', description: 'Open the current output file in the editor' },
           { label: '$(settings-gear) Select Profile', description: 'Choose active profile' },
           { label: '$(code) Select Format', description: 'Change output format' },
           { label: '$(plus) Create Profile', description: 'Add new configuration profile' },
@@ -245,6 +289,7 @@ export function registerCommands(
         items.push(
           { label: '$(stop) Stop Watching', description: 'Disable auto-build' },
           { label: '$(sync) Build Now', description: 'Force rebuild immediately' },
+          { label: '$(go-to-file) Open Context File', description: 'Open the current output file in the editor' },
           { label: '$(clippy) Copy Output Path', description: 'Copy absolute path to clipboard' },
           { label: '$(arrow-swap) Switch Profile', description: 'Change profile and restart watcher' },
           { label: '$(code) Select Format', description: 'Change output format' },
@@ -285,6 +330,9 @@ export function registerCommands(
           break;
         case 'Delete Profile':
           vscode.commands.executeCommand('context-builder.removeProfile');
+          break;
+        case 'Open Context File':
+          vscode.commands.executeCommand('context-builder.openOutputFile');
           break;
         case 'Copy Output Path':
           vscode.commands.executeCommand('context-builder.copyOutputPath');
