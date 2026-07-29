@@ -5,6 +5,7 @@ import { StatusBar } from './ui/StatusBar';
 import { registerCommands } from './ui/Commands';
 import { WatcherState } from './types/state';
 import { Logger } from './utils/Logger';
+import * as Notify from './ui/Notify';
 import { KEY_SELECTED_WORKSPACE } from './utils/constants';
 
 let sessionDisposables: vscode.Disposable[] = [];
@@ -124,9 +125,9 @@ export async function activate(context: vscode.ExtensionContext) {
       if (selection === 'Yes') {
         try {
           await configManager.createDefault();
-          vscode.window.showInformationMessage('Configuration created.');
+          Notify.info('Configuration created.');
         } catch (error) {
-          vscode.window.showErrorMessage('Failed to create configuration.');
+          Notify.error('Failed to create configuration.');
           Logger.error('Failed to create default config', error);
         }
       }

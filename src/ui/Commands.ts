@@ -5,6 +5,7 @@ import { ConfigManager } from '../core/ConfigManager';
 import { WatcherState } from '../types/state';
 import { OutputFormat, FORMAT_EXTENSION_MAP, FORMAT_DESCRIPTIONS } from '../types/config';
 import { Logger } from '../utils/Logger';
+import * as Notify from './Notify';
 
 export function registerCommands(
   context: vscode.ExtensionContext,
@@ -43,7 +44,7 @@ export function registerCommands(
         }
       } catch (error) {
         Logger.error('Failed to select profile', error);
-        vscode.window.showErrorMessage('Failed to load profiles. Check config.');
+        Notify.error('Failed to load profiles. Check config.');
       }
     }),
   );
@@ -51,14 +52,14 @@ export function registerCommands(
   context.subscriptions.push(
     vscode.commands.registerCommand('context-builder.startWatching', async () => {
       await configManager.setWatcherEnabled(true);
-      vscode.window.showInformationMessage('Context Builder: Watching enabled.');
+      Notify.info('Context Builder: Watching enabled.');
     }),
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('context-builder.stopWatching', async () => {
       await configManager.setWatcherEnabled(false);
-      vscode.window.showInformationMessage('Context Builder: Watching stopped.');
+      Notify.info('Context Builder: Watching stopped.');
     }),
   );
 
@@ -70,14 +71,14 @@ export function registerCommands(
 
         const profile = configManager.getProfile(profileName);
         if (!profile) {
-          vscode.window.showErrorMessage(`Profile "${profileName}" not found.`);
+          Notify.error(`Profile "${profileName}" not found.`);
           return;
         }
 
         await watcher.buildOnce(profileName);
-        vscode.window.showInformationMessage('Context Builder: Build complete.');
+        Notify.info('Context Builder: Build complete.');
       } catch (e) {
-        vscode.window.showErrorMessage('Build failed. Check config.');
+        Notify.error('Build failed. Check config.');
         Logger.error('Command buildOnce failed', e, true);
       }
     }),
@@ -88,13 +89,13 @@ export function registerCommands(
       const profile = watcher.currentProfile || configManager.getActiveProfile();
 
       if (!profile) {
-        vscode.window.showErrorMessage('No active profile found.');
+        Notify.error('No active profile found.');
         return;
       }
 
       const absolutePath = path.resolve(workspaceRoot, profile.outputFile);
       await vscode.env.clipboard.writeText(absolutePath);
-      vscode.window.showInformationMessage(`Path copied: ${absolutePath}`);
+      Notify.info(`Path copied: ${absolutePath}`);
     }),
   );
 
@@ -136,7 +137,7 @@ export function registerCommands(
         }
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
-        vscode.window.showErrorMessage(`Failed to create profile: ${msg}`);
+        Notify.error(`Failed to create profile: ${msg}`);
         Logger.error('Create Profile failed', error);
       }
     }),
@@ -148,7 +149,7 @@ export function registerCommands(
         const config = await configManager.load();
 
         if (config.profiles.length <= 1) {
-          vscode.window.showWarningMessage('Cannot delete the last remaining profile.');
+          Notify.warning('Cannot delete the last remaining profile.');
           return;
         }
 
@@ -171,11 +172,11 @@ export function registerCommands(
 
         if (answer === 'Yes') {
           await configManager.removeProfile(selected.label);
-          vscode.window.showInformationMessage(`Profile "${selected.label}" removed.`);
+          Notify.info(`Profile "${selected.label}" removed.`);
         }
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
-        vscode.window.showErrorMessage(`Failed to remove profile: ${msg}`);
+        Notify.error(`Failed to remove profile: ${msg}`);
         Logger.error('Remove Profile failed', error);
       }
     }),
@@ -188,7 +189,7 @@ export function registerCommands(
         const profileName = watcher.currentProfile?.name || config.activeProfile;
 
         if (!profileName) {
-          vscode.window.showErrorMessage('No active profile found.');
+          Notify.error('No active profile found.');
           return;
         }
 
@@ -213,13 +214,11 @@ export function registerCommands(
             return;
           }
           await configManager.updateProfileFormat(profileName, selected.formatValue);
-          vscode.window.showInformationMessage(
-            `Output format changed to ${selected.formatValue} for profile "${profileName}".`,
-          );
+          Notify.info(`Output format changed to ${selected.formatValue} for profile "${profileName}".`);
         }
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
-        vscode.window.showErrorMessage(`Failed to change output format: ${msg}`);
+        Notify.error(`Failed to change output format: ${msg}`);
         Logger.error('Select Format failed', error);
       }
     }),

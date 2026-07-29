@@ -9,6 +9,7 @@ import { TokenCounter } from './TokenCounter';
 import { WatcherState, BuildStats } from '../types/state';
 import { Profile } from '../types/config';
 import { Logger } from '../utils/Logger';
+import * as Notify from '../ui/Notify';
 
 export class Watcher implements vscode.Disposable {
   private _state: WatcherState = WatcherState.Idle;
@@ -85,7 +86,7 @@ export class Watcher implements vscode.Disposable {
     const profile = this.configManager.getProfile(profileName);
 
     if (!profile) {
-      vscode.window.showErrorMessage(`Profile "${profileName}" not found.`);
+      Notify.error(`Profile "${profileName}" not found.`);
       return;
     }
 
@@ -154,7 +155,7 @@ export class Watcher implements vscode.Disposable {
     const targetProfileName = profileName || config.activeProfile;
 
     if (!targetProfileName) {
-      vscode.window.showErrorMessage('No profile selected for build.');
+      Notify.error('No profile selected for build.');
       return;
     }
 
@@ -164,7 +165,7 @@ export class Watcher implements vscode.Disposable {
     if (wasIdle || this.activeProfile?.name !== targetProfileName) {
       const profile = this.configManager.getProfile(targetProfileName);
       if (!profile) {
-        vscode.window.showErrorMessage(`Profile "${targetProfileName}" not found.`);
+        Notify.error(`Profile "${targetProfileName}" not found.`);
         return;
       }
 
@@ -281,7 +282,7 @@ export class Watcher implements vscode.Disposable {
       this._onBuildFinished.fire(stats);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      vscode.window.showErrorMessage(`Context Build Failed: ${msg}`);
+      Notify.error(`Context Build Failed: ${msg}`);
       Logger.error('Build process failed', error, true);
     } finally {
       this.isBuilding = false;

@@ -73,6 +73,17 @@ The status bar item (bottom right) shows the current state:
 - **Building...**: Currently generating the context file.
 - **Waiting...**: Accumulating file changes before build.
 
+## Notifications
+
+Status notifications disappear on their own, so they don't have to be dismissed manually. This is controlled by VS Code settings (Settings → Extensions → Context Builder):
+
+| Setting                                          | Default | Description                                                                                        |
+| ------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------- |
+| `contextBuilder.notifications.autoDismissMs`     | `4000`  | Time in milliseconds before a notification hides itself. `0` restores the default sticky behavior. |
+| `contextBuilder.notifications.autoDismissErrors` | `false` | Auto-dismiss error notifications too. Off by default so failures stay visible.                     |
+
+Notifications that ask a question (e.g. "Overwrite config?") are never auto-dismissed.
+
 ## Development
 
 This project uses Taskfile (`taskfile.yaml`) for local development automation.

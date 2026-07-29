@@ -82,7 +82,23 @@
         "title": "Select Output Format",
         "category": "Context Builder"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Context Builder",
+      "properties": {
+        "contextBuilder.notifications.autoDismissMs": {
+          "type": "number",
+          "default": 4000,
+          "minimum": 0,
+          "markdownDescription": "How long (in milliseconds) Context Builder notifications stay on screen before disappearing on their own. Set to `0` to keep the standard VS Code behaviour (notifications stay until dismissed manually). Notifications that ask a question are never auto-dismissed."
+        },
+        "contextBuilder.notifications.autoDismissErrors": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Also auto-dismiss error notifications. Off by default so failures stay visible."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run package",
