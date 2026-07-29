@@ -42,6 +42,7 @@ Define sets of rules for different contexts.
 - `include`: Glob patterns for files to include.
 - `exclude`: Glob patterns for files to exclude.
 - `forceInclude`: Specific files to include regardless of exclude patterns or `.gitignore`.
+- `hide` (optional, default `false`): If true, the profile is kept in the config but omitted from the `Select Profile` and `Remove Profile` lists. Useful for parking template profiles you copy from instead of deleting them. A hidden profile that is already active stays active and keeps building; hidden profiles are only skipped when the extension has to pick a fallback active profile.
 - `options`:
   - `useGitIgnore`: If true, ignores files listed in `.gitignore`.
   - `showTokenCount`: Displays token count in the output header.

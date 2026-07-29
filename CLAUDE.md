@@ -30,6 +30,7 @@ Entry point `src/extension.ts` manages extension lifecycle around a **session** 
 - The active workspace root is persisted in `workspaceState` under `KEY_SELECTED_WORKSPACE` (`src/utils/constants.ts`) and re-validated against current `workspaceFolders` on next activation.
 
 Core modules (`src/core/`):
+
 - `ConfigManager.ts` — reads/writes/validates `.vscode/context-config.json` (`ContextConfig` = `FileConfig` + active profile/watcher state), manages profile CRUD, and watches the config file itself for external edits.
 - `FileResolver.ts` — resolves a profile's `include`/`exclude`/`forceInclude` globs (via `fast-glob`/`micromatch`) plus `.gitignore` rules (via `ignore`) into a concrete file list, applying `maxFileSizeKB`/`maxTotalFiles` limits.
 - `ContextBuilder.ts` — takes the resolved file list and renders the output document (markdown or XML, per `ProfileOptions.outputFormat`), optionally injecting a file tree and preamble.
@@ -37,6 +38,7 @@ Core modules (`src/core/`):
 - `Watcher.ts` — owns the `WatcherState` state machine (`Idle → Watching → Debouncing → Building`, see `src/types/state.ts`), debounces file system events (`debounceMs`), and orchestrates `FileResolver` + `ContextBuilder` + `TokenCounter` on each build. Exposes `onStateChange`/`onBuildFinished` events consumed by `StatusBar`.
 
 UI modules (`src/ui/`):
+
 - `Commands.ts` — registers all `context-builder.*` commands (see `package.json` contributes.commands) against the session context; this is where user-facing flows (create/remove profile, select format, build once, etc.) live.
 - `StatusBar.ts` — renders the global status bar item from `WatcherState` + current profile/format/file-count; state text mirrors what's described in the README's "Status Bar" section.
 

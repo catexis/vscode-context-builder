@@ -35,6 +35,8 @@ export interface Profile {
   include: string[];
   exclude: string[];
   forceInclude: string[];
+  /** When true, the profile stays in the config but is omitted from selection lists. Defaults to false. */
+  hide?: boolean;
   options: ProfileOptions;
 }
 

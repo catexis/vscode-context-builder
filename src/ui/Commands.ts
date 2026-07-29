@@ -29,11 +29,18 @@ export function registerCommands(
     vscode.commands.registerCommand('context-builder.selectProfile', async () => {
       try {
         const config = await configManager.load();
-        const items = config.profiles.map((p) => ({
-          label: p.name,
-          description: p.description,
-          detail: `Format: ${p.options.outputFormat || 'markdown'} | Output: ${p.outputFile}`,
-        }));
+        const items = config.profiles
+          .filter((p) => !p.hide)
+          .map((p) => ({
+            label: p.name,
+            description: p.description,
+            detail: `Format: ${p.options.outputFormat || 'markdown'} | Output: ${p.outputFile}`,
+          }));
+
+        if (items.length === 0) {
+          Notify.warning('All profiles are hidden. Set "hide": false in context-config.json to show one.');
+          return;
+        }
 
         const selected = await vscode.window.showQuickPick(items, {
           placeHolder: 'Select a profile',
@@ -196,10 +203,17 @@ export function registerCommands(
           return;
         }
 
-        const items = config.profiles.map((p) => ({
-          label: p.name,
-          description: p.description,
-        }));
+        const items = config.profiles
+          .filter((p) => !p.hide)
+          .map((p) => ({
+            label: p.name,
+            description: p.description,
+          }));
+
+        if (items.length === 0) {
+          Notify.warning('All profiles are hidden. Nothing to delete.');
+          return;
+        }
 
         const selected = await vscode.window.showQuickPick(items, {
           placeHolder: 'Select a profile to delete',

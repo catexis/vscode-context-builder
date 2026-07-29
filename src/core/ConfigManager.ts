@@ -83,7 +83,9 @@ export class ConfigManager implements vscode.Disposable {
       let finalActiveProfile = activeProfileName;
       if (!finalActiveProfile || !parsedFileConfig.profiles.find((p: Profile) => p.name === finalActiveProfile)) {
         if (parsedFileConfig.profiles.length > 0) {
-          finalActiveProfile = parsedFileConfig.profiles[0].name;
+          // Prefer a visible profile, but never leave the workspace without an active one.
+          const firstVisible = parsedFileConfig.profiles.find((p: Profile) => !p.hide);
+          finalActiveProfile = (firstVisible ?? parsedFileConfig.profiles[0]).name;
         } else {
           finalActiveProfile = '';
         }
@@ -133,6 +135,7 @@ export class ConfigManager implements vscode.Disposable {
           include: ['src/**/*.{ts,js,py,md}', 'package.json', 'README.md'],
           exclude: ['**/*.test.ts'],
           forceInclude: [],
+          hide: false,
           options: {
             useGitIgnore: true,
             removeComments: false,
@@ -267,6 +270,7 @@ export class ConfigManager implements vscode.Disposable {
       include: ['src/**/*.{ts,js,json}', 'README.md'],
       exclude: ['**/*.test.ts', 'dist/**'],
       forceInclude: [],
+      hide: false,
       options: {
         useGitIgnore: true,
         removeComments: false,
@@ -315,7 +319,7 @@ export class ConfigManager implements vscode.Disposable {
 
     if (config.activeProfile === profileName) {
       const remainingProfiles = config.profiles.filter((p) => p.name !== profileName);
-      const newActiveProfile = remainingProfiles[0].name;
+      const newActiveProfile = (remainingProfiles.find((p) => !p.hide) ?? remainingProfiles[0]).name;
 
       const updateActiveEdits = modify(content, ['activeProfile'], newActiveProfile, {
         formattingOptions: {
@@ -426,6 +430,7 @@ export class ConfigManager implements vscode.Disposable {
       Array.isArray(p.include) &&
       Array.isArray(p.exclude) &&
       Array.isArray(p.forceInclude) &&
+      (p.hide === undefined || typeof p.hide === 'boolean') &&
       typeof p.options === 'object' &&
       this.validateProfileOptions(p.options)
     );
