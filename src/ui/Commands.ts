@@ -313,6 +313,15 @@ export function registerCommands(
         );
       }
 
+      // Trailing, non-actionable footer showing which workspace this session is bound to.
+      // Selecting it falls through the switch below and does nothing.
+      const workspaceName =
+        vscode.workspace.getWorkspaceFolder(vscode.Uri.file(workspaceRoot))?.name ?? path.basename(workspaceRoot);
+      items.push(
+        { label: '', kind: vscode.QuickPickItemKind.Separator },
+        { label: `$(root-folder-opened) Workspace: ${workspaceName}`, detail: workspaceRoot },
+      );
+
       const selection = await vscode.window.showQuickPick(items, {
         placeHolder: `Context Builder (${isIdle ? 'Idle' : 'Active'})`,
       });
