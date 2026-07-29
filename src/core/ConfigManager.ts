@@ -20,6 +20,7 @@ import {
   KEY_WATCHER_ENABLED,
 } from '../utils/constants';
 import { Logger } from '../utils/Logger';
+import { PatternLists } from './SelectionEditor';
 
 export class ConfigManager implements vscode.Disposable {
   private configWatcher: vscode.FileSystemWatcher | null = null;
@@ -391,6 +392,37 @@ export class ConfigManager implements vscode.Disposable {
     }
 
     Logger.info(`Profile "${profileName}" format updated to "${format}".`);
+  }
+
+  /**
+   * Rewrites a profile's pattern arrays in place.
+   *
+   * Used by the file tree view (which only ever passes `include`): the resulting file change
+   * goes through the normal config watcher, so a rebuild is triggered exactly as it would be
+   * for a hand edit.
+   */
+  public async updateProfilePatterns(profileName: string, patterns: PatternLists): Promise<void> {
+    const configPath = this.getConfigPath();
+    let content = await fs.readFile(configPath, 'utf-8');
+    const config = await this.load();
+
+    const profileIndex = config.profiles.findIndex((p) => p.name === profileName);
+    if (profileIndex === -1) {
+      throw new Error(`Profile "${profileName}" not found.`);
+    }
+
+    for (const key of ['include', 'exclude', 'forceInclude'] as const) {
+      const value = patterns[key];
+      if (!value) continue;
+
+      const edits = modify(content, ['profiles', profileIndex, key], value, {
+        formattingOptions: { insertSpaces: true, tabSize: 2 },
+      });
+      content = applyEdits(content, edits);
+    }
+
+    await fs.writeFile(configPath, content, 'utf-8');
+    Logger.info(`Profile "${profileName}" selection patterns updated.`);
   }
 
   private validateFileConfig(config: unknown): config is FileConfig {

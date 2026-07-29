@@ -91,8 +91,62 @@
         "command": "context-builder.selectFormat",
         "title": "Select Output Format",
         "category": "Context Builder"
+      },
+      {
+        "command": "context-builder.refreshFileTree",
+        "title": "Refresh File Tree",
+        "category": "Context Builder",
+        "icon": "$(refresh)"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "context-builder",
+          "title": "Context Builder",
+          "icon": "assets/activity-bar.svg"
+        }
+      ]
+    },
+    "views": {
+      "context-builder": [
+        {
+          "id": "context-builder.fileTree",
+          "name": "Files",
+          "contextualTitle": "Context Builder"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "context-builder.fileTree",
+        "contents": "No Context Builder configuration was found in this workspace.\n[Create Configuration](command:context-builder.initConfig)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "context-builder.refreshFileTree",
+          "when": "view == context-builder.fileTree",
+          "group": "navigation"
+        },
+        {
+          "command": "context-builder.selectProfile",
+          "when": "view == context-builder.fileTree",
+          "group": "1_profile"
+        },
+        {
+          "command": "context-builder.buildOnce",
+          "when": "view == context-builder.fileTree",
+          "group": "1_profile"
+        },
+        {
+          "command": "context-builder.openConfigFile",
+          "when": "view == context-builder.fileTree",
+          "group": "2_config"
+        }
+      ]
+    },
     "configuration": {
       "title": "Context Builder",
       "properties": {

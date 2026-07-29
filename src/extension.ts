@@ -3,6 +3,7 @@ import { ConfigManager } from './core/ConfigManager';
 import { Watcher } from './core/Watcher';
 import { StatusBar } from './ui/StatusBar';
 import { registerCommands } from './ui/Commands';
+import { FileTreeProvider } from './ui/FileTreeProvider';
 import { WatcherState } from './types/state';
 import { Logger } from './utils/Logger';
 import * as Notify from './ui/Notify';
@@ -91,6 +92,21 @@ export async function activate(context: vscode.ExtensionContext) {
 
     // Initialize Commands (registering context-builder.showMenu happens here)
     registerCommands(sessionContext, watcher, configManager, workspaceRoot);
+
+    // File selection tree in the activity bar
+    const fileTreeProvider = new FileTreeProvider(workspaceRoot, configManager);
+    const fileTreeView = vscode.window.createTreeView('context-builder.fileTree', {
+      treeDataProvider: fileTreeProvider,
+      manageCheckboxStateManually: true,
+      showCollapseAll: true,
+    });
+    fileTreeProvider.attach(fileTreeView);
+
+    sessionDisposables.push(
+      fileTreeView,
+      fileTreeProvider,
+      vscode.commands.registerCommand('context-builder.refreshFileTree', () => fileTreeProvider.refresh()),
+    );
 
     // Add core components to session disposables
     // NOTE: statusBar is NOT here, it is global.
