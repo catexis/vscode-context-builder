@@ -282,6 +282,39 @@ export function registerCommands(
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('context-builder.openConfigFile', async () => {
+      const configPath = configManager.getConfigPath();
+
+      if (!(await configManager.exists())) {
+        const answer = await vscode.window.showWarningMessage(
+          'Config file not found. Create a default one?',
+          'Create',
+          'Cancel',
+        );
+        if (answer !== 'Create') return;
+
+        try {
+          await configManager.createDefault();
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          Notify.error(`Failed to create config file: ${msg}`);
+          Logger.error('Open Config File: createDefault failed', error);
+          return;
+        }
+      }
+
+      try {
+        const doc = await vscode.workspace.openTextDocument(configPath);
+        await vscode.window.showTextDocument(doc, { preview: false });
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        Notify.error(`Failed to open config file: ${msg}`);
+        Logger.error('Open Config File failed', error);
+      }
+    }),
+  );
+
+  context.subscriptions.push(
     vscode.commands.registerCommand('context-builder.showMenu', async () => {
       const isIdle = watcher.state === WatcherState.Idle;
 
@@ -296,6 +329,7 @@ export function registerCommands(
           { label: '$(code) Select Format', description: 'Change output format' },
           { label: '$(plus) Create Profile', description: 'Add new configuration profile' },
           { label: '$(trash) Delete Profile', description: 'Remove a configuration profile' },
+          { label: '$(json) Open Configuration File', description: 'Edit .vscode/context-config.json' },
           { label: '$(file) Init Configuration', description: 'Create default config file' },
           { label: '$(root-folder) Switch Workspace', description: 'Change monitored workspace folder' },
         );
@@ -309,6 +343,7 @@ export function registerCommands(
           { label: '$(code) Select Format', description: 'Change output format' },
           { label: '$(plus) Create Profile', description: 'Add new configuration profile' },
           { label: '$(trash) Delete Profile', description: 'Remove a configuration profile' },
+          { label: '$(json) Open Configuration File', description: 'Edit .vscode/context-config.json' },
           { label: '$(root-folder) Switch Workspace', description: 'Change monitored workspace folder' },
         );
       }
@@ -359,6 +394,9 @@ export function registerCommands(
           break;
         case 'Copy Output Path':
           vscode.commands.executeCommand('context-builder.copyOutputPath');
+          break;
+        case 'Open Configuration File':
+          vscode.commands.executeCommand('context-builder.openConfigFile');
           break;
         case 'Init Configuration':
           vscode.commands.executeCommand('context-builder.initConfig');

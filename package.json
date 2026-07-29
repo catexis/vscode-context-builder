@@ -68,6 +68,11 @@
         "category": "Context Builder"
       },
       {
+        "command": "context-builder.openConfigFile",
+        "title": "Open Configuration File",
+        "category": "Context Builder"
+      },
+      {
         "command": "context-builder.showMenu",
         "title": "Show Menu",
         "category": "Context Builder"

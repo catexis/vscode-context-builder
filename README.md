@@ -70,6 +70,8 @@ Behaviour notes:
 - `Context Builder: Stop Watching`: Disables auto-build.
 - `Context Builder: Build Once`: Generates the context file immediately without watching.
 - `Context Builder: Copy Output Path`: Copies the absolute path of the generated context file to the clipboard.
+- `Context Builder: Open Context File`: Opens the generated context file in the editor (offers to build it if missing).
+- `Context Builder: Open Configuration File`: Opens `.vscode/context-config.json` for editing (offers to create it if missing).
 - `Context Builder: Show Menu`: Displays the extension control menu.
 - `Context Builder: Create Profile`: Creates a new profile configuration.
 - `Context Builder: Remove Profile`: Deletes a profile from the configuration.
