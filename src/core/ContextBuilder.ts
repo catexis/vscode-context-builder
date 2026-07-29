@@ -5,6 +5,7 @@ import { BuildStats } from '../types/state';
 import { TokenCounter } from './TokenCounter';
 import { LANGUAGE_MAP } from '../utils/languageMap';
 import { Logger } from '../utils/Logger';
+import { isAbsolutePath, toAbsolute, toPosix } from '../utils/paths';
 
 type TreeNode = { [key: string]: TreeNode };
 
@@ -202,14 +203,14 @@ export class ContextBuilder {
       timestamp: startTime,
     };
 
-    const outputPath = path.join(this.workspaceRoot, this.profile.outputFile);
+    const outputPath = toAbsolute(this.workspaceRoot, this.profile.outputFile);
     await fs.writeFile(outputPath, finalOutput, 'utf-8');
 
     return finalStats;
   }
 
   private async ensureOutputDirectory(): Promise<void> {
-    const outputDir = path.dirname(path.join(this.workspaceRoot, this.profile.outputFile));
+    const outputDir = path.dirname(toAbsolute(this.workspaceRoot, this.profile.outputFile));
     await fs.mkdir(outputDir, { recursive: true });
   }
 
@@ -217,7 +218,11 @@ export class ContextBuilder {
     const root: TreeNode = {};
 
     for (const filePath of files) {
-      const parts = filePath.split('/');
+      // Files outside the workspace have no place in the relative tree; they are listed under
+      // their absolute directory as a single top-level node instead of being split into segments.
+      const parts = isAbsolutePath(filePath)
+        ? [path.posix.dirname(toPosix(filePath)), path.posix.basename(toPosix(filePath))]
+        : filePath.split('/');
       let current = root;
       for (const part of parts) {
         if (!current[part]) {
@@ -258,7 +263,7 @@ export class ContextBuilder {
   }
 
   private async readFileData(filePath: string): Promise<FileData | null> {
-    const absPath = path.join(this.workspaceRoot, filePath);
+    const absPath = toAbsolute(this.workspaceRoot, filePath);
     try {
       const stats = await fs.stat(absPath);
       const content = await fs.readFile(absPath, 'utf-8');

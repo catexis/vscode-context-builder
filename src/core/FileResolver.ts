@@ -5,6 +5,7 @@ import * as mm from 'micromatch';
 import { Ignore } from 'ignore';
 import { Profile, GlobalSettings } from '../types/config';
 import { HARDCODED_EXCLUDES } from '../utils/constants';
+import { isAbsolutePath, partitionPatterns, toAbsolute, toPosix } from '../utils/paths';
 
 export class FileResolver {
   constructor(
@@ -23,7 +24,10 @@ export class FileResolver {
 
     // 3. Filter (Git) - Now synchronous and using cached parser
     if (this.profile.options.useGitIgnore && this.gitIgnoreParser) {
-      files = this.gitIgnoreParser.filter(files);
+      // The workspace .gitignore only describes workspace-relative paths; external files pass through.
+      const external = files.filter((f) => isAbsolutePath(f));
+      const internal = files.filter((f) => !isAbsolutePath(f));
+      files = [...this.gitIgnoreParser.filter(internal), ...external];
     }
 
     // 4. Merge (Force)
@@ -45,22 +49,57 @@ export class FileResolver {
     return files.sort();
   }
 
+  /**
+   * Only workspace-relative patterns are watchable: VS Code's FileSystemWatcher does not
+   * reliably report events outside the workspace, so absolute patterns are build-time only.
+   */
   public getWatchPatterns(): string[] {
-    return [...this.profile.include, ...this.profile.forceInclude];
+    return partitionPatterns([...this.profile.include, ...this.profile.forceInclude]).relative;
   }
 
   private async scanIncluded(): Promise<string[]> {
-    return fg(this.profile.include, {
-      cwd: this.workspaceRoot,
-      dot: true,
-      onlyFiles: true,
-      absolute: false,
-    });
+    return this.scan(this.profile.include);
+  }
+
+  /**
+   * Scans relative patterns against the workspace root and absolute patterns on their own.
+   * Relative matches are returned relative, absolute matches stay absolute.
+   */
+  private async scan(patterns: string[]): Promise<string[]> {
+    const { relative, absolute } = partitionPatterns(patterns);
+
+    const [relativeFiles, absoluteFiles] = await Promise.all([
+      relative.length
+        ? fg(relative, { cwd: this.workspaceRoot, dot: true, onlyFiles: true, absolute: false })
+        : Promise.resolve([]),
+      absolute.length ? fg(absolute, { dot: true, onlyFiles: true, absolute: true }) : Promise.resolve([]),
+    ]);
+
+    // An absolute pattern may point back inside the workspace; keep those relative so that
+    // .gitignore rules and relative excludes still apply to them.
+    const normalizedAbsolute = absoluteFiles.map((file) => this.relativizeIfInsideWorkspace(toPosix(file)));
+
+    return Array.from(new Set([...relativeFiles, ...normalizedAbsolute]));
+  }
+
+  private relativizeIfInsideWorkspace(absoluteFile: string): string {
+    const relative = path.relative(this.workspaceRoot, toAbsolute(this.workspaceRoot, absoluteFile));
+    if (relative && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+      return toPosix(relative);
+    }
+    return absoluteFile;
   }
 
   private applyExclude(files: string[]): string[] {
-    const allExcludes = [...this.profile.exclude, ...HARDCODED_EXCLUDES];
-    return mm.not(files, allExcludes);
+    const { relative, absolute } = partitionPatterns(this.profile.exclude);
+    const relativeExcludes = [...relative, ...HARDCODED_EXCLUDES];
+    // Hardcoded excludes are anchored at the workspace root; for external files they only
+    // make sense as "any node_modules/ segment anywhere in the path".
+    const externalExcludes = [...absolute, ...HARDCODED_EXCLUDES.map((p) => `**/${p}`)];
+
+    return files.filter((file) =>
+      isAbsolutePath(file) ? !mm.isMatch(file, externalExcludes) : !mm.isMatch(file, relativeExcludes),
+    );
   }
 
   private async mergeForceInclude(files: string[]): Promise<string[]> {
@@ -69,14 +108,7 @@ export class FileResolver {
     }
 
     const fileSet = new Set(files);
-    const forceFiles = await fg(this.profile.forceInclude, {
-      cwd: this.workspaceRoot,
-      dot: true,
-      onlyFiles: true,
-      absolute: false,
-    });
-
-    for (const file of forceFiles) {
+    for (const file of await this.scan(this.profile.forceInclude)) {
       fileSet.add(file);
     }
 
@@ -84,11 +116,8 @@ export class FileResolver {
   }
 
   private excludeOutputFile(files: string[], outputFile: string): string[] {
-    const absoluteOutput = path.resolve(this.workspaceRoot, outputFile);
-    return files.filter((f) => {
-      const absoluteFile = path.resolve(this.workspaceRoot, f);
-      return absoluteFile !== absoluteOutput;
-    });
+    const absoluteOutput = toAbsolute(this.workspaceRoot, outputFile);
+    return files.filter((f) => toAbsolute(this.workspaceRoot, f) !== absoluteOutput);
   }
 
   private async filterByContent(files: string[]): Promise<string[]> {
@@ -96,7 +125,7 @@ export class FileResolver {
 
     const checks = await Promise.all(
       files.map(async (file) => {
-        const absPath = path.join(this.workspaceRoot, file);
+        const absPath = toAbsolute(this.workspaceRoot, file);
         try {
           const stats = await fs.stat(absPath);
           if (stats.size > maxBytes) return null;

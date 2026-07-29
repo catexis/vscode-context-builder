@@ -10,6 +10,7 @@ import { WatcherState, BuildStats } from '../types/state';
 import { Profile } from '../types/config';
 import { Logger } from '../utils/Logger';
 import * as Notify from '../ui/Notify';
+import { toAbsolute } from '../utils/paths';
 
 export class Watcher implements vscode.Disposable {
   private _state: WatcherState = WatcherState.Idle;
@@ -229,7 +230,7 @@ export class Watcher implements vscode.Disposable {
   private handleFileEvent(uri: vscode.Uri): void {
     if (!this.activeProfile) return;
 
-    const absoluteOutput = path.normalize(path.join(this.workspaceRoot, this.activeProfile.outputFile));
+    const absoluteOutput = toAbsolute(this.workspaceRoot, this.activeProfile.outputFile);
     const currentPath = path.normalize(uri.fsPath);
 
     if (currentPath === absoluteOutput) {

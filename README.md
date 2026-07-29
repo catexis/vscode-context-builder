@@ -50,6 +50,17 @@ Define sets of rules for different contexts.
   - `preamble`: Custom text instructions added to the beginning of the output file.
   - `outputFormat`: Sets the format of the output file (`markdown` or `xml`).
 
+### Absolute paths
+
+`outputFile`, `include`, `exclude` and `forceInclude` accept both workspace-relative paths and absolute paths (`/home/me/other-repo/src/**/*.ts`, `C:/repos/lib/**/*.cs`, UNC `\\server\share\...`), so a profile can pull in files from outside the current workspace folder and write its output anywhere on disk.
+
+Behaviour notes:
+
+- Files matched by an absolute pattern are printed with their full absolute path in the output document (and grouped under that absolute directory in the file tree). Files inside the workspace keep their relative path.
+- An absolute pattern that happens to point inside the workspace is converted back to a relative path, so `.gitignore` and relative `exclude` patterns still apply to it.
+- The workspace `.gitignore` is not applied to external files (it only describes the workspace). The built-in excludes (`node_modules/`, `.git/`, `.venv/`, `__pycache__/`, `dist/`, `build/`) are applied to external files as well, matching such a directory anywhere in the path.
+- Watch mode does **not** watch external paths — VS Code's file watcher does not reliably report events outside the workspace. External files are re-read on every build, so changes to them are picked up by the next build (triggered by a workspace change or `Build Once`), not immediately.
+
 ## Commands
 
 - `Context Builder: Init Configuration`: Creates a default configuration file.
