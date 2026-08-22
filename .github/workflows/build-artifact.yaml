@@ -3,11 +3,6 @@ run-name: Build VSIX artifact from '${{ inputs.ref || github.ref_name }}'
 
 on:
   workflow_dispatch:
-    inputs:
-      ref:
-        description: "Branch, tag, or commit SHA to build (defaults to the branch this workflow runs from)"
-        required: false
-        type: string
 
 permissions:
   contents: read
