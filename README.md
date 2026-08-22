@@ -12,6 +12,7 @@ Context Builder is a VS Code extension that automates the creation of a project 
 - **Smart Filtering**: Respects `.gitignore` rules, excludes binary files, and filters by file size.
 - **Token Counting**: Calculates estimated token count (using `cl100k_base` encoding) for the generated context.
 - **Structure Visualization**: Generates a text-based file tree of the included files.
+- **File Picker**: An activity bar view with a checkbox per file and folder for editing the active profile's selection.
 
 ## Usage
 
@@ -21,6 +22,21 @@ Context Builder is a VS Code extension that automates the creation of a project 
 4. Run **Context Builder: Start Watching** or click the status bar item to begin monitoring.
 
 The extension will generate the output file whenever a relevant file changes.
+
+## File Picker
+
+The **Context Builder** icon in the activity bar opens a tree of the whole workspace with a checkbox on every entry. The checkbox shows whether the entry ends up in the context for the **active profile**; folders that are only partly selected are marked `partial`. The view is intentionally unfiltered, so even `node_modules` or `.git` can be picked.
+
+Toggling a checkbox edits the active profile in `.vscode/context-config.json`:
+
+- **Checking** a path adds it to `include` — a folder as a single `folder/**` pattern. If `.gitignore` or an `exclude` pattern would still drop it, it goes to `forceInclude` instead, since that is the only list that outranks them.
+- **Unchecking** a path removes it from `include`/`forceInclude`. It never writes to `exclude`: unchecking means "stop listing this path", not "exclude it". When a broader glob (for example `src/**/*.ts`) still pulls the path in, a warning names the responsible patterns and the config has to be edited by hand.
+
+`exclude` is only ever edited manually.
+
+Below the tree, the collapsible **Overview** panel shows the current session read-only: whether the watcher is running (`Watching` / `Changes pending` / `Building` / `Not watching`), the monitored workspace folder, and the active profile. Hover any row for details (full folder path, output file and format).
+
+Writing the config triggers a rebuild exactly as a hand edit does: with watch mode on, the change is picked up after the usual `debounceMs` delay; otherwise run **Build Once**.
 
 ## Configuration
 
@@ -70,10 +86,13 @@ Behaviour notes:
 - `Context Builder: Stop Watching`: Disables auto-build.
 - `Context Builder: Build Once`: Generates the context file immediately without watching.
 - `Context Builder: Copy Output Path`: Copies the absolute path of the generated context file to the clipboard.
+- `Context Builder: Open Context File`: Opens the generated context file in the editor (offers to build it if missing).
+- `Context Builder: Open Configuration File`: Opens `.vscode/context-config.json` for editing (offers to create it if missing).
 - `Context Builder: Show Menu`: Displays the extension control menu.
 - `Context Builder: Create Profile`: Creates a new profile configuration.
 - `Context Builder: Remove Profile`: Deletes a profile from the configuration.
 - `Context Builder: Select Output Format`: Changes the output format for the active profile.
+- `Context Builder: Refresh File Tree`: Re-reads the workspace and the active profile in the file picker view.
 
 ## Status Bar
 
