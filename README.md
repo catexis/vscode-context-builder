@@ -34,6 +34,8 @@ Toggling a checkbox edits the active profile in `.vscode/context-config.json`:
 
 `exclude` is only ever edited manually.
 
+Below the tree, the collapsible **Overview** panel shows the current session read-only: whether the watcher is running (`Watching` / `Changes pending` / `Building` / `Not watching`), the monitored workspace folder, and the active profile. Hover any row for details (full folder path, output file and format).
+
 Writing the config triggers a rebuild exactly as a hand edit does: with watch mode on, the change is picked up after the usual `debounceMs` delay; otherwise run **Build Once**.
 
 ## Configuration

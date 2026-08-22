@@ -114,6 +114,11 @@
           "id": "context-builder.fileTree",
           "name": "Files",
           "contextualTitle": "Context Builder"
+        },
+        {
+          "id": "context-builder.status",
+          "name": "Overview",
+          "contextualTitle": "Context Builder"
         }
       ]
     },

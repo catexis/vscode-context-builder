@@ -4,6 +4,7 @@ import { Watcher } from './core/Watcher';
 import { StatusBar } from './ui/StatusBar';
 import { registerCommands } from './ui/Commands';
 import { FileTreeProvider } from './ui/FileTreeProvider';
+import { StatusViewProvider } from './ui/StatusViewProvider';
 import { WatcherState } from './types/state';
 import { Logger } from './utils/Logger';
 import * as Notify from './ui/Notify';
@@ -102,7 +103,15 @@ export async function activate(context: vscode.ExtensionContext) {
     });
     fileTreeProvider.attach(fileTreeView);
 
+    // Read-only overview panel below the file tree
+    const statusViewProvider = new StatusViewProvider(workspaceRoot, configManager, watcher);
+    const statusView = vscode.window.createTreeView('context-builder.status', {
+      treeDataProvider: statusViewProvider,
+    });
+
     sessionDisposables.push(
+      statusView,
+      statusViewProvider,
       fileTreeView,
       fileTreeProvider,
       vscode.commands.registerCommand('context-builder.refreshFileTree', () => fileTreeProvider.refresh()),

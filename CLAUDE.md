@@ -43,6 +43,7 @@ UI modules (`src/ui/`):
 
 - `Commands.ts` — registers all `context-builder.*` commands (see `package.json` contributes.commands) against the session context; this is where user-facing flows (create/remove profile, select format, build once, etc.) live.
 - `FileTreeProvider.ts` — the checkbox tree in the `context-builder` activity bar container; renders the unfiltered workspace, resolves checkbox state via `SelectionMatcher`, and persists toggles through `ConfigManager.updateProfilePatterns`.
+- `StatusViewProvider.ts` — the read-only "Overview" tree view below the file tree (watching state, monitored workspace folder, active profile); repaints on `Watcher` state/build events and config changes.
 - `StatusBar.ts` — renders the global status bar item from `WatcherState` + current profile/format/file-count; state text mirrors what's described in the README's "Status Bar" section.
 
 Types (`src/types/`): `config.ts` defines the on-disk/config-model shapes (`GlobalSettings`, `Profile`, `ProfileOptions`, `ContextConfig`); `state.ts` defines runtime state (`WatcherState`, `BuildStats`).
