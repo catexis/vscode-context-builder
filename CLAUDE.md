@@ -35,11 +35,15 @@ Core modules (`src/core/`):
 - `FileResolver.ts` — resolves a profile's `include`/`exclude`/`forceInclude` globs (via `fast-glob`/`micromatch`) plus `.gitignore` rules (via `ignore`) into a concrete file list, applying `maxFileSizeKB`/`maxTotalFiles` limits.
 - `ContextBuilder.ts` — takes the resolved file list and renders the output document (markdown or XML, per `ProfileOptions.outputFormat`), optionally injecting a file tree and preamble.
 - `TokenCounter.ts` — estimates token count via `js-tiktoken` (`cl100k_base`), keyed by `tokenizerModel`.
+- `SelectionMatcher.ts` — the single-path counterpart of `FileResolver`: answers "would this path be in the build?" for one file, plus a cheap structural verdict for a whole directory (`fastDirState`) so the tree view never walks `node_modules`-sized subtrees.
+- `SelectionEditor.ts` — turns tree-view checkbox toggles into `include`/`forceInclude` edits (`exclude` is manual-only; see README's "File Picker").
 - `Watcher.ts` — owns the `WatcherState` state machine (`Idle → Watching → Debouncing → Building`, see `src/types/state.ts`), debounces file system events (`debounceMs`), and orchestrates `FileResolver` + `ContextBuilder` + `TokenCounter` on each build. Exposes `onStateChange`/`onBuildFinished` events consumed by `StatusBar`.
 
 UI modules (`src/ui/`):
 
 - `Commands.ts` — registers all `context-builder.*` commands (see `package.json` contributes.commands) against the session context; this is where user-facing flows (create/remove profile, select format, build once, etc.) live.
+- `FileTreeProvider.ts` — the checkbox tree in the `context-builder` activity bar container; renders the unfiltered workspace, resolves checkbox state via `SelectionMatcher`, and persists toggles through `ConfigManager.updateProfilePatterns`.
+- `StatusViewProvider.ts` — the read-only "Overview" tree view below the file tree (watching state, monitored workspace folder, active profile); repaints on `Watcher` state/build events and config changes.
 - `StatusBar.ts` — renders the global status bar item from `WatcherState` + current profile/format/file-count; state text mirrors what's described in the README's "Status Bar" section.
 
 Types (`src/types/`): `config.ts` defines the on-disk/config-model shapes (`GlobalSettings`, `Profile`, `ProfileOptions`, `ContextConfig`); `state.ts` defines runtime state (`WatcherState`, `BuildStats`).
